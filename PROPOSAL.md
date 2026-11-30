@@ -2,9 +2,9 @@
 
 **Course:** Cloud Computing (CLC3), JKU Linz, WS 2026/27
 
-| **Abdalaziz Ayoub** | **Beibarys Abissatov** | **Jeronim Bašić** | **Marko Jezidžić** |
+| **Beibarys Abissatov** | **Abdalaziz Ayoub** | **Jeronim Bašić** | **Marko Jezidžić** |
 | :---: | :---: | :---: | :---: |
-| K12341559 | K12247487 | K12338065 | K12314221 |
+| K12247487 | K12341559 | K12338065 | K12314221 |
 
 SLOScale is a predictive autoscaler for Kubernetes. It forecasts incoming traffic with a lightweight ML model, converts the forecast into the number of replicas needed to keep a latency target (SLO), and provisions them *before* demand arrives. We compare it against Kubernetes' standard reactive autoscaler on a containerised inference API, monitored end to end with Dynatrace, using replayed real-world workload traces.
 
@@ -16,8 +16,9 @@ Cloud applications face traffic that changes over the day, with recurring peaks 
 
 The common workaround is over-provisioning: running more replicas than needed at all times. This protects latency but wastes resources and money, which undermines the main promise of the cloud, elasticity.
 
-Much of this traffic is predictable. If an autoscaler can anticipate demand a few minutes ahead and knows how much load one replica can handle within the latency target, it can scale before the peak instead of after it.
+Much of this traffic is predictable. If an autoscaler can anticipate demand a few minutes ahead and knows how much load one replica can handle within the latency target, it can scale before the peak instead of after it ([Figure 1](#figure-1)).
 
+<a id="figure-1"></a>
 ![Reactive vs predictive capacity](docs/figures/reactive_vs_predictive.png)
 
 *Figure 1. Reactive scaling adds capacity only after demand has risen, leaving periods where capacity is below demand (shaded); the first gap is the time needed to detect the rise and start new pods. Predictive scaling provisions ahead of the forecast rise. Illustrative.*
@@ -65,12 +66,13 @@ Here $\hat{\lambda}$ is the cautious (90th-percentile) forecast, $\mu$ the capac
 
 Setting `minReplicas` rather than replacing the HPA is a deliberate design choice. The HPA stays active as a reactive safety net for bursts the forecast misses, the two never fight over the replica count, and the comparison isolates exactly what prediction adds. Rate limits and a scale-down cooldown prevent oscillation; every decision is logged with its inputs for analysis.
 
-We plan to run the forecaster as a library inside the controller, as in [Figure 2](#5-architecture); a separate forecast service is the alternative if the workstreams need a cleaner interface (see [§7](#7-open-questions)).
+We plan to run the forecaster as a library inside the controller, as in [Figure 2](#figure-2); a separate forecast service is the alternative if the workstreams need a cleaner interface (see [§7](#7-open-questions)).
 
 ## 5. Architecture
 
 The system runs on a single-node Kubernetes cluster (minikube). The load generator runs outside the cluster so it does not compete with the pods for CPU. The controller reads metrics from Prometheus, which is fast enough for a 15-second loop; Dynatrace provides observability, dashboards and SLO tracking for the whole system.
 
+<a id="figure-2"></a>
 ![SLOScale architecture](docs/figures/architecture.png)
 
 *Figure 2. SLOScale architecture, one 15-second control cycle. (1) Locust sends requests through the Service to the pods. (2) Prometheus collects request rate, latency and replica counts (dashed). (3) The controller reads them, forecasts demand and computes the replicas needed. (4) It writes this number as the HPA's minReplicas. (5) The HPA scales the pods, adding more on CPU if load exceeds the forecast. (6) OneAgent sends telemetry to Dynatrace (dotted). (M) The trained model comes from the offline phase.*
@@ -108,25 +110,25 @@ The approach above is fixed. The points below are left open on purpose, because 
 
 | Question | Options (first = current plan) | How we decide | Settled at |
 | --- | --- | --- | --- |
-| Workload dataset | Alibaba microservices trace 2022 · Azure Functions trace 2019 | Clearer daily patterns at a resolution usable for 15-second replay | M1 |
-| Application | Image-classification API (FastAPI, MobileNet) · synthetic matrix-computation API | Stable cost per request and realistic pod start-up time | M1 |
-| Forecaster placement | Library inside the controller · separate forecast service | Whether the two workstreams need an independent interface | M1 |
-| Load generator location | A team member's second laptop · small cloud VM | Sustains the peak replay rate without being CPU-bound itself | M2 |
-| Monitoring access | Extended course Dynatrace environment · 15-day trial timed to the experiment window | Lecturers' answer | M1 |
-| Cloud validation run | None (local only) · Oracle Cloud ARM free tier · GKE/AKS with student credits | Only if time remains after integration | M3 |
+| Workload dataset | Alibaba microservices trace 2022 · Azure Functions trace 2019 | Clearer daily patterns at a resolution usable for 15-second replay | [M1](#m1) |
+| Application | Image-classification API (FastAPI, MobileNet) · synthetic matrix-computation API | Stable cost per request and realistic pod start-up time | [M1](#m1) |
+| Forecaster placement | Library inside the controller · separate forecast service | Whether the two workstreams need an independent interface | [M1](#m1) |
+| Load generator location | A team member's second laptop · small cloud VM | Sustains the peak replay rate without being CPU-bound itself | [M2](#m2) |
+| Monitoring access | Extended course Dynatrace environment · 15-day trial timed to the experiment window | Lecturers' answer | [M1](#m1) |
+| Cloud validation run | None (local only) · Oracle Cloud ARM free tier · GKE/AKS with student credits | Only if time remains after integration | [M3](#m3) |
 
 ### Parameters calibrated by measurement
 
 | Parameter | Working value | Fixed by | Settled at |
 | --- | --- | --- | --- |
-| SLO threshold | p95 below 250 ms | Capacity benchmark: single-replica latency at low load plus a margin | M2 |
-| Capacity per replica (μ) | measured | Capacity benchmark | M2 |
-| Forecast horizon (h) | 90 s | Measured pod start-up time plus one control interval | M2 |
-| Headroom factor (u) | 0.7 | Pilot runs on the rising workload | M3 |
+| SLO threshold | p95 below 250 ms | Capacity benchmark: single-replica latency at low load plus a margin | [M2](#m2) |
+| Capacity per replica (μ) | measured | Capacity benchmark | [M2](#m2) |
+| Forecast horizon (h) | 90 s | Measured pod start-up time plus one control interval | [M2](#m2) |
+| Headroom factor (u) | 0.7 | Pilot runs on the rising workload | [M3](#m3) |
 
 ### Evaluation thresholds
 
-The success thresholds (how much less SLO-violation time, at how much extra replica-minutes) are fixed at M3, after the first tuned-HPA baseline runs and before any SLOScale run, so they cannot be fitted to the results. Starting point: at least 30% less violation time for at most 10% more replica-minutes.
+The success thresholds (how much less SLO-violation time, at how much extra replica-minutes) are fixed at [M3](#m3), after the first tuned-HPA baseline runs and before any SLOScale run, so they cannot be fitted to the results. Starting point: at least 30% less violation time for at most 10% more replica-minutes.
 
 ## 8. Milestones and responsibilities
 
@@ -139,17 +141,17 @@ We all want hands-on experience with every layer of the system, so every member 
 | App & experiments | **Marko Jezidžić** | Application and Docker image, Locust trace replay, capacity benchmark, experiment runs and analysis |
 | Scaling decision | **Jeronim Bašić** | SLO policy, controller, decision log |
 
-Milestones follow the dependencies of the system: each starts once the previous one's exit criterion is met. Only the course deadlines are fixed dates; we aim to reach M3 before the holiday break so the experiments have enough time.
+Milestones follow the dependencies of the system: each starts once the previous one's exit criterion is met. Only the course deadlines are fixed dates; we aim to reach [M3](#m3) before the holiday break so the experiments have enough time.
 
 | Milestone | Done when | Date |
 | --- | --- | --- |
-| M0 Setup | Proposal submitted; repository, shared interfaces (metric names, forecast input and output, configuration) and leads agreed | 2 Dec 2026 |
-| M1 Foundations | Application runs on Kubernetes with Prometheus and Dynatrace; trace data prepared; controller skeleton reads metrics | |
-| M2 Calibration | Capacity per replica and pod start-up time measured; forecaster beats the baselines; tuned HPA baseline runs | |
-| M3 Integration | SLOScale scales the application end to end on one workload; headroom and success thresholds fixed | before the holidays |
-| M4 Experiments | All 27 runs completed and analysed | |
-| M5 Submission | Code, README tutorial and results in the repository | 6 Jan 2027 |
-| M6 Presentation | Live demo, each member presents their part | 13 Jan 2027 |
+| <a id="m0"></a>M0 Setup | Proposal submitted; repository, shared interfaces (metric names, forecast input and output, configuration) and leads agreed | 2 Dec 2026 |
+| <a id="m1"></a>M1 Foundations | Application runs on Kubernetes with Prometheus and Dynatrace; trace data prepared; controller skeleton reads metrics | |
+| <a id="m2"></a>M2 Calibration | Capacity per replica and pod start-up time measured; forecaster beats the baselines; tuned HPA baseline runs | |
+| <a id="m3"></a>M3 Integration | SLOScale scales the application end to end on one workload; headroom and success thresholds fixed ([§7](#7-open-questions)) | before the holidays |
+| <a id="m4"></a>M4 Experiments | All 27 runs of the [evaluation plan](#6-evaluation-plan) completed and analysed | |
+| <a id="m5"></a>M5 Submission | [Deliverables](#9-deliverables-and-success-criteria) in the repository | 6 Jan 2027 |
+| <a id="m6"></a>M6 Presentation | Live demo, each member presents the workstream they led | 13 Jan 2027 |
 
 ## 9. Deliverables and success criteria
 
@@ -168,7 +170,7 @@ Milestones follow the dependencies of the system: each starts once the previous 
 
 **In scope:** everything listed under [deliverables](#9-deliverables-and-success-criteria), on a single-node cluster. **Out of scope:** vertical scaling, multi-node cluster autoscaling and production-grade security hardening.
 
-**Possible extensions, only after the integration milestone:** headroom that adapts to how fast the SLO error budget is being used, and one validation run in a managed cloud (see [§7](#7-open-questions)).
+**Possible extensions, only after the [integration milestone](#m3):** headroom that adapts to how fast the SLO error budget is being used, and one validation run in a managed cloud (see [§7](#7-open-questions)).
 
 | Risk | Mitigation |
 | --- | --- |
@@ -176,7 +178,7 @@ Milestones follow the dependencies of the system: each starts once the previous 
 | Pods start so quickly that prediction gains little | Measure start-up time early; realistic warm-up at start; report results relative to start-up time |
 | Monitoring access must cover the whole experiment period | Agree access early (see [§7](#7-open-questions)); Prometheus records the same core metrics as a fallback |
 | Replayed traces distort traffic dynamics | Document scaling and time-compression factors; train and test the forecaster at the replay resolution |
-| Integration takes longer than planned | Shared interfaces agreed in week 1; HPA baseline working before the custom controller; integration milestone with buffer before experiments |
+| Integration takes longer than planned | Shared interfaces agreed in week 1; HPA baseline working before the custom controller; [integration milestone](#m3) with buffer before experiments |
 
 ## References
 
