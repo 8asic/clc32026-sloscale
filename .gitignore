@@ -4,6 +4,15 @@ __pycache__/
 .venv/
 venv/
 .env
+.env.*
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+build/
+dist/
 
 # Jupyter
 .ipynb_checkpoints/
@@ -15,11 +24,18 @@ data/processed/
 # Raw experiment exports
 experiments/results/raw/
 
+# Logs and temporary files
+*.log
+*.tmp
+~$*
+
 # Secrets and local config
 *.kubeconfig
 kubeconfig
 *.pem
 *token*
+!**/*tokeniz*
+dynakube*.secret.yaml
 secrets/
 
 # OS and editors
@@ -28,3 +44,8 @@ Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+
+# Local PDF export of the proposal (not part of the repo)
+*.pdf
+*.build.html
+docs/tools/
