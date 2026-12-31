@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 XgbTarget = Literal["level", "change"]
-DEFAULT_MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "xgboost_300_hist.joblib"
+DEFAULT_MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "xgb_level_v2.joblib"
 
 
 class TiRexForecaster(Protocol):

@@ -92,6 +92,13 @@ async def forecast(payload: ForecastRequest, request: Request) -> ForecastRespon
     values, used_model, history_used, failures = await run_in_threadpool(
         _forecast_with_fallback, payload.history, minute_of_day, models
     )
+    values = (
+        round(values[0], 2),
+        round(values[1], 2),
+        round(values[2], 2),
+        round(values[3], 2),
+        round(values[4], 2),
+    )
     latency_ms = (perf_counter() - started) * 1000.0
     request_logger.info(
         json.dumps(

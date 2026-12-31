@@ -1,0 +1,18 @@
+{
+  "window": 15,
+  "horizon": 5,
+  "target": "level",
+  "scale": "mean_of_lags_plus_1",
+  "features": [
+    "lags/s x15",
+    "sin_tod",
+    "cos_tod",
+    "log1p_s"
+  ],
+  "minute_of_day": "0..1439, latest lag",
+  "apps": "top 200 busiest + 200 random with >1440 requests over days 1-7",
+  "train_days": "1-7",
+  "seed": 42,
+  "xgboost": "3.4.1",
+  "sklearn": "1.6.1"
+}

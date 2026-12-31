@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+FROM python:3.12-slim
 
 WORKDIR /service
 
@@ -7,7 +7,7 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 
 ENV HF_HOME=/opt/huggingface \
-    MODEL_PATH=/service/models/xgboost_300_hist.joblib \
+    MODEL_PATH=/service/models/xgb_level_v2.joblib \
     PYTHONUNBUFFERED=1 \
     XGB_TARGET=level
 
@@ -21,7 +21,7 @@ RUN mkdir -p "$HF_HOME" && \
 ENV HF_HUB_OFFLINE=1
 
 COPY app ./app
-COPY models/xgboost_300_hist.joblib ./models/xgboost_300_hist.joblib
+COPY models/xgb_level_v2.joblib ./models/xgb_level_v2.joblib
 
 EXPOSE 8000
 
