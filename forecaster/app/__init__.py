@@ -1,0 +1,1 @@
+"""SLOScale request forecaster service."""
