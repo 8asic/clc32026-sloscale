@@ -17,8 +17,8 @@ one, then adds the time-of-day sine and cosine and `log1p` of the scale.
 The training metadata records days 1-7, random seed 42, and a dataset of the
 200 busiest applications plus 200 random applications with more than 1,440
 requests over those days. The artifact was trained with XGBoost 3.4.1 and
-scikit-learn 1.6.1. The earlier notebook metrics describe a previous model and
-are not reported here as results for this artifact.
+scikit-learn 1.6.1. The v2 evaluation results and comparisons with v1 and
+last-value forecasts are documented in [models/README.md](./models/README.md).
 
 ## Run locally
 
